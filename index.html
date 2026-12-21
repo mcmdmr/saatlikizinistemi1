@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İzin ve Görev Sistemi</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f2f4f8; margin: 0; padding: 12px; }
+  .box { max-width: 850px; margin: auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); overflow: hidden; }
+  .top { background: #004a99; color: #fff; padding: 16px; text-align: center; }
+  .tabs { display: flex; background: #e9ecef; }
+  .tab { flex: 1; padding: 14px; border: none; font-weight: bold; cursor: pointer; background: none; font-size: 14px; }
+  .tab.active { background: #fff; color: #004a99; border-bottom: 3px solid #004a99; }
+  .pad { padding: 18px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  label { font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px; color: #444; }
+  input, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+  .btn { padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; color: #fff; font-size: 14px; }
+  .btn:disabled { opacity: .6; }
+  .btn-main { background: #004a99; width: 100%; }
+  .btn-ok { background: #198754; padding: 6px 10px; font-size: 12px; }
+  .btn-no { background: #dc3545; padding: 6px 10px; font-size: 12px; }
+  .btn-pr { background: #0dcaf0; color: #000; padding: 6px 10px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+  th { background: #f8f9fa; }
+  #printArea { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { display: block; position: absolute; left: 0; top: 0; width: 100%; }
+    .resmi { width: 100%; border-collapse: collapse; border: 2px solid #000; font-family: "Times New Roman", serif; }
+    .resmi td, .resmi th { border: 1px solid #000; padding: 8px; font-size: 12pt; }
+  }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <h3 style="margin:0;">İLÇE MÜDÜRLÜĞÜ KISA SÜRELİ İZİN SİSTEMİ</h3>
+    <small>Standart Form No: 1.3.113</small>
+  </div>
+  <div class="tabs">
+    <button type="button" class="tab active" id="b1" onclick="ac(1)">1. Personel Formu</button>
+    <button type="button" class="tab" id="b2" onclick="ac(2)">2. Yönetici Onayı</button>
+  </div>
+  <div class="pad">
+    <div id="p1" class="page active">
+      <form onsubmit="gonder(event)">
+        <div class="row">
+          <div><label>Kurumu</label><input id="f_kurum" value="GENÇLİK VE SPOR İLÇE MÜDÜRLÜĞÜ" readonly></div>
+          <div><label>Tarih</label><input type="date" id="f_tarih" required></div>
+          <div><label>Birimi</label><input id="f_birim" maxlength="100" required></div>
+          <div><label>Ad Soyad</label><input id="f_ad" maxlength="100" required></div>
+          <div><label>Görevi</label><input id="f_gorev" maxlength="100" required></div>
+          <div><label>Sicil No</label><input id="f_sicil" maxlength="30" required></div>
+          <div><label>Başlangıç Saati</label><input type="time" id="f_bas" required></div>
+          <div><label>Bitiş Saati</label><input type="time" id="f_bit" required></div>
+        </div>
+        <div style="margin-bottom:12px;"><label>Konusu</label><textarea id="f_konu" rows="2" maxlength="500" required></textarea></div>
+        <button type="submit" class="btn btn-main" id="subBtn">Onaya Gönder</button>
+      </form>
+      <p id="msg" style="font-weight:bold; text-align:center;"></p>
+    </div>
+
+    <div id="p2" class="page">
+      <div id="girisKutu" style="max-width:300px; margin:20px auto; text-align:center;">
+        <p><strong>Yönetici Girişi</strong></p>
+        <input type="email" id="eposta" placeholder="E-posta" style="margin-bottom:10px; text-align:center;">
+        <input type="password" id="sifre" placeholder="Şifre" style="margin-bottom:10px; text-align:center;">
+        <button type="button" class="btn btn-main" onclick="girisYap()">Giriş</button>
+      </div>
+      <div id="panelKutu" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <button type="button" class="btn btn-no" onclick="cikis()">Çıkış</button>
+          <button type="button" class="btn btn-ok" onclick="excel()">Excel İndir</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Tarih</th><th>Ad Soyad</th><th>Saat</th><th>Konu</th><th>Durum</th><th>İşlem</th></tr></thead>
+            <tbody id="liste"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printArea">
+  <table class="resmi">
+    <tr><th colspan="4">KISA SÜRELİ GÖREV VE İZİN BELGESİ (FORM 1.3.113)</th></tr>
+    <tr><td colspan="2"><b>KURUMU:</b> <span id="y_kurum"></span></td><td colspan="2"><b>TARİH:</b> <span id="y_tarih"></span></td></tr>
+    <tr><td colspan="2"><b>BİRİMİ:</b> <span id="y_birim"></span></td><td colspan="2"><b>AD SOYAD:</b> <span id="y_ad"></span></td></tr>
+    <tr><td colspan="2"><b>GÖREVİ:</b> <span id="y_gorev"></span></td><td colspan="2"><b>SİCİL NO:</b> <span id="y_sicil"></span></td></tr>
+    <tr><td><b>BAŞLANGIÇ:</b> <span id="y_bas"></span></td><td><b>BİTİŞ:</b> <span id="y_bit"></span></td><td colspan="2"><b>KONUSU:</b> <span id="y_konu"></span></td></tr>
+    <tr style="height:75px;"><td colspan="2"><b>İZİN İSTEYEN:</b><br>Dijital Talep</td><td colspan="2"><b>İLÇE MÜDÜRÜ:</b><br><b id="y_onay"></b></td></tr>
+  </table>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, query, orderBy, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA-42f4n2npLJo8-XyJIsPtQ3kP48naR9A",
+  authDomain: "izin-istemi.firebaseapp.com",
+  projectId: "izin-istemi",
+  appId: "1:999067046174:web:b5be47d5b84ac30851790f"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+let kayitlar = [];
+let unsub = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('f_tarih').valueAsDate = new Date();
+
+window.ac = no => {
+  $('p1').className = no === 1 ? 'page active' : 'page';
+  $('p2').className = no === 2 ? 'page active' : 'page';
+  $('b1').className = no === 1 ? 'tab active' : 'tab';
+  $('b2').className = no === 2 ? 'tab active' : 'tab';
+};
+
+window.gonder = async e => {
+  e.preventDefault();
+  const btn = $('subBtn'), msg = $('msg');
+  btn.disabled = true; msg.style.color = '#444'; msg.innerText = "Gönderiliyor...";
+  try {
+    await addDoc(collection(db, "izinler"), {
+      kurum: $('f_kurum').value, tarih: $('f_tarih').value, birim: $('f_birim').value.trim(),
+      ad: $('f_ad').value.trim(), gorev: $('f_gorev').value.trim(), sicil: $('f_sicil').value.trim(),
+      bas: $('f_bas').value, bit: $('f_bit').value, konu: $('f_konu').value.trim(),
+      durum: "Bekliyor", olusturma: serverTimestamp()
+    });
+    msg.style.color = 'green'; msg.innerText = "Talebiniz yönetici ekranına gönderildi!";
+    e.target.reset(); $('f_tarih').valueAsDate = new Date();
+  } catch (err) {
+    console.error(err);
+    msg.style.color = 'crimson'; msg.innerText = "Gönderilemedi, lütfen tekrar deneyin.";
+  }
+  btn.disabled = false;
+};
+
+window.girisYap = async () => {
+  try { await signInWithEmailAndPassword(auth, $('eposta').value.trim(), $('sifre').value); }
+  catch (e) { alert("E-posta veya şifre hatalı!"); }
+};
+window.cikis = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    $('girisKutu').style.display = 'none'; $('panelKutu').style.display = 'block';
+    unsub = onSnapshot(query(collection(db, "izinler"), orderBy("olusturma", "desc")),
+      snap => { kayitlar = snap.docs.map(d => ({ id: d.id, ...d.data() })); listele(); },
+      err => { console.error(err); alert("Kayıtlar okunamadı (yetki yok)."); });
+  } else {
+    if (unsub) unsub(); unsub = null; kayitlar = [];
+    $('girisKutu').style.display = 'block'; $('panelKutu').style.display = 'none';
+  }
+});
+
+function listele() {
+  const tb = $('liste');
+  if (!kayitlar.length) { tb.innerHTML = '<tr><td colspan="6">Kayıt yok</td></tr>'; return; }
+  tb.innerHTML = kayitlar.map(k => {
+    const islem = k.durum === 'Bekliyor'
+      ? `<button class="btn btn-ok" data-id="${esc(k.id)}" data-d="Onaylandı">Onayla</button> <button class="btn btn-no" data-id="${esc(k.id)}" data-d="Reddedildi">Red</button>`
+      : `<button class="btn btn-pr" data-id="${esc(k.id)}" data-p="1">Belge</button>`;
+    return `<tr><td>${esc(k.tarih)}</td><td>${esc(k.ad)} (${esc(k.sicil)})</td><td>${esc(k.bas)}-${esc(k.bit)}</td><td>${esc(k.konu)}</td><td><b>${esc(k.durum)}</b></td><td>${islem}</td></tr>`;
+  }).join('');
+}
+
+$('liste').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.id;
+  if (b.dataset.p) return yazdir(id);
+  b.disabled = true;
+  try {
+    await updateDoc(doc(db, "izinler", id), { durum: b.dataset.d });
+    if (b.dataset.d === 'Onaylandı') setTimeout(() => yazdir(id), 300);
+  } catch (err) { alert("İşlem başarısız."); b.disabled = false; }
+});
+
+function yazdir(id) {
+  const k = kayitlar.find(x => x.id === id); if (!k) return;
+  $('y_kurum').innerText = k.kurum; $('y_tarih').innerText = k.tarih; $('y_birim').innerText = k.birim;
+  $('y_ad').innerText = k.ad; $('y_gorev').innerText = k.gorev; $('y_sicil').innerText = k.sicil;
+  $('y_bas').innerText = k.bas; $('y_bit').innerText = k.bit; $('y_konu').innerText = k.konu;
+  $('y_onay').innerText = k.durum.toUpperCase();
+  window.print();
+}
+
+window.excel = () => {
+  const h = s => String(s ?? "").replace(/[;
+
+]/g, " ");
+  let csv = "﻿Tarih;Ad Soyad;Sicil;Birim;Görev;Başlangıç;Bitiş;Konu;Durum
+";
+  kayitlar.forEach(k => csv += [k.tarih,k.ad,k.sicil,k.birim,k.gorev,k.bas,k.bit,k.konu,k.durum].map(h).join(";") + "
+");
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = "Izin_Arsivi.csv"; a.click();
+};
+</script>
+</body>
+</html>
